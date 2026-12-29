@@ -67,3 +67,9 @@ try {
 
 
 
+
+## Caching SELECT results
+
+Set `JAMBONES_MYSQL_REFRESH_TTL` to a number of **seconds** to cache the result of every `SELECT` made through the pool for that long, in each process. Unset, `0`, or any value that is not a number above zero means no caching.
+
+An entry is never served once it is older than this value. Nothing else invalidates the cache: a change in the database is not seen until the entry expires.
