@@ -12,6 +12,7 @@ require('./lookup-auth');
 require('./sip-gateways');
 require('./app');
 require('./cache');
+require('./cache-ttl');
 require('./lcr');
 require('./add-sbc-address');
 require('./add-sbc-address-write-mysql');

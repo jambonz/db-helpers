@@ -1,5 +1,6 @@
 const mysql = require('mysql2');
 const cacheActivator = require('./lib/cache-activator');
+const {getTtl} = require('./lib/cache-manager');
 const fs = require('fs');
 
 const pingDb = async(pool) => {
@@ -86,11 +87,17 @@ module.exports = function(mysqlConfig, logger, writeMysqlConfig = null) {
       });
     });
   }
-  // Cache activation for read only.
-  if (process.env.JAMBONES_MYSQL_REFRESH_TTL)
-    cacheActivator.activate(pool);
-
   logger = logger || { info: () => { }, error: () => { }, debug: () => { } };
+
+  // Cache activation for read only: JAMBONES_MYSQL_REFRESH_TTL is in seconds, and 0 or unset means no caching
+  const refreshTtl = process.env.JAMBONES_MYSQL_REFRESH_TTL;
+  if (getTtl()) {
+    cacheActivator.activate(pool);
+    logger.info(`caching results of SELECT queries for ${getTtl() / 1000} seconds`);
+  }
+  else if (refreshTtl && Number(refreshTtl) !== 0) {
+    logger.error(`ignoring invalid JAMBONES_MYSQL_REFRESH_TTL '${refreshTtl}': not caching`);
+  }
   pool.getConnection((err, conn) => {
     if (err) throw err;
     conn.ping((err) => {
