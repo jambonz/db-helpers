@@ -13,6 +13,7 @@ require('./sip-gateways');
 require('./app');
 require('./cache');
 require('./cache-ttl');
+require('./public-key-retrieval');
 require('./lcr');
 require('./add-sbc-address');
 require('./add-sbc-address-write-mysql');

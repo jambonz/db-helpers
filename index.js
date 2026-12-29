@@ -3,6 +3,15 @@ const cacheActivator = require('./lib/cache-activator');
 const {getTtl} = require('./lib/cache-manager');
 const fs = require('fs');
 
+/**
+ * A MySQL 8 server whose users have the default caching_sha2_password plugin sends its
+ * public key when asked, so the client can log in over a connection that has no TLS.
+ * mysql2 refuses to ask for it from 3.26.0 unless this option is set, which would stop
+ * every app connecting to such a server.  Keep the earlier behaviour unless the caller
+ * turns it off.  It has no effect on a connection that uses TLS.
+ */
+const withPublicKeyRetrieval = (config) => ({allowPublicKeyRetrieval: true, ...config});
+
 const pingDb = async(pool) => {
   return new Promise((resolve, reject) => {
     pool.getConnection((err, conn) => {
@@ -52,7 +61,7 @@ module.exports = function(mysqlConfig, logger, writeMysqlConfig = null) {
       ...(ssl_key_file && { key: fs.readFileSync(ssl_key_file) })
     };
   }
-  const pool = mysql.createPool(mysqlConfig);
+  const pool = mysql.createPool(withPublicKeyRetrieval(mysqlConfig));
 
   let writePool = null;
   let writeConfiguration = writeMysqlConfig;
@@ -79,7 +88,7 @@ module.exports = function(mysqlConfig, logger, writeMysqlConfig = null) {
 
   }
   if (writeMysqlConfig) {
-    writePool = mysql.createPool(writeConfiguration);
+    writePool = mysql.createPool(withPublicKeyRetrieval(writeConfiguration));
     writePool.getConnection((err, conn) => {
       if (err) throw err;
       conn.ping((err) => {
